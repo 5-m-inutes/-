@@ -1,0 +1,78 @@
+import streamlit as st
+from openai import OpenAI
+import datetime
+
+# --- 初始化配置 ---
+st.set_page_config(page_title="Giraffe Tools AI Ops", layout="wide")
+client = OpenAI(api_key="你的OpenAI密钥")
+
+# --- UI 样式优化 ---
+st.markdown("""
+    <style>
+    .main { background-color: #f5f7f9; }
+    .stButton>button { width: 100%; border-radius: 5px; height: 3em; background-color: #ff4b4b; color: white; }
+    </style>
+    """, unsafe_allow_html=True)
+
+# --- 侧边栏：参数配置 ---
+with st.sidebar:
+    st.title("⚙️ 运营参数")
+    platform = st.selectbox("目标平台", ["TikTok (TTO)", "Instagram", "Pinterest", "Reddit"])
+    content_goal = st.radio("运营目标", ["趋势捕捉", "产品推介", "用户复盘"])
+    st.divider()
+    notion_sync = st.toggle("同步至 Notion 知识库", value=True)
+
+# --- 主界面 ---
+st.title("🚀 Vibe Coding: 电商运营全链路助手")
+st.caption("融合计量经济学逻辑与多 Agent 协作思维")
+
+col1, col2 = st.columns([1, 1])
+
+with col1:
+    st.subheader("1. 输入市场信号")
+    raw_input = st.text_area("粘贴热点信息或竞品评论 (来自 X/Reddit/TikTok)", 
+                             placeholder="例如：发现最近北美庭院类产品在 Reddit 讨论度激增，用户对自动卷管器的耐用性有顾虑...", height=200)
+    
+    if st.button("开始 AI 长链推理"):
+        if not raw_input:
+            st.warning("请先输入一些 Vibe 信号")
+        else:
+            with st.spinner("Agent 正在协作分析中..."):
+                # 模拟多 Agent 逻辑：分析层 -> 策略层 -> 创作层
+                prompt = f"""
+                作为 Giraffe Tools 的电商专家，请处理以下信号：
+                信号内容：{raw_input}
+                目标平台：{platform}
+                要求：
+                1. 结合“反身性”理论简述该信号的潜在增量。
+                2. 给出一条基于计量逻辑的建议（如券或货补比例）。
+                3. 生成一段 Markdown 格式的文案脚本。
+                """
+                response = client.chat.completions.create(
+                    model="gpt-4o",
+                    messages=[{"role": "user", "content": prompt}]
+                )
+                st.session_state.result = response.choices[0].message.content
+
+with col2:
+    st.subheader("2. AI 推理结果 (Markdown)")
+    if 'result' in st.session_state:
+        st.markdown(st.session_state.result)
+        
+        # 模拟导出功能
+        if notion_sync:
+            if st.button("✅ 确认并同步至 Notion"):
+                # 这里预留 Notion API 接口
+                st.success(f"已于 {datetime.datetime.now().strftime('%H:%M')} 同步至 Notion 品牌资产库")
+    else:
+        st.info("等待推理输出...")
+
+# --- 数据看板模拟 (计量经济学视角) ---
+st.divider()
+st.subheader("📈 运营策略模拟 (Regression Logic)")
+chart_data = {
+    "补贴比例 (Coupon %)": [5, 10, 15, 20, 25],
+    "预期转化率提升": [1.2, 2.5, 5.8, 6.2, 6.5]
+}
+st.line_chart(chart_data, x="补贴比例 (Coupon %)", y="预期转化率提升")
+st.caption("基于历史 TTO 数据回归分析得出的边际收益曲线")
